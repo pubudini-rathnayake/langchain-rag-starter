@@ -27,7 +27,17 @@ def build_answer_chain():
 
 def answer_question(question: str) -> tuple[str, list[Document]]:
     """Retrieve relevant chunks and generate an answer grounded in them."""
-    retriever = get_vectorstore().as_retriever(
+    vectorstore = get_vectorstore()
+
+    # Avoid querying an empty Chroma collection, which may raise a database error.
+    if not vectorstore.get(limit=1).get("ids"):
+        return (
+            "No documents have been indexed yet. Upload a PDF or TXT document "
+            "or run python ingest.py, then try again.",
+            [],
+        )
+
+    retriever = vectorstore.as_retriever(
         search_kwargs={"k": settings.retrieval_k}
     )
     source_documents = retriever.invoke(question)
@@ -35,7 +45,7 @@ def answer_question(question: str) -> tuple[str, list[Document]]:
     if not source_documents:
         return (
             "I could not find relevant information in the indexed documents. "
-            "Upload or ingest documents, then try again.",
+            "Try rephrasing your question or indexing more relevant documents.",
             [],
         )
 

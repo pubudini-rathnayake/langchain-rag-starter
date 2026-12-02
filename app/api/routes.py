@@ -39,9 +39,8 @@ class IngestResponse(BaseModel):
 
 
 def format_sources(documents: list[Document]) -> list[SourceReference]:
-    """Format retrieved chunks as readable, page-aware source references."""
+    """Format chunks in retrieval order so [Source n] citations stay aligned."""
     references: list[SourceReference] = []
-    seen: set[tuple[str, int | None]] = set()
 
     for document in documents:
         metadata = document.metadata or {}
@@ -50,10 +49,6 @@ def format_sources(documents: list[Document]) -> list[SourceReference]:
         ).name
         raw_page = metadata.get("page")
         page = raw_page + 1 if isinstance(raw_page, int) else None
-        key = (filename, page)
-        if key in seen:
-            continue
-        seen.add(key)
 
         snippet = " ".join(document.page_content.split())[:400]
         if len(document.page_content) > 400:

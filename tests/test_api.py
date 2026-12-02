@@ -31,6 +31,25 @@ def test_query_returns_page_aware_sources(monkeypatch):
     assert payload["sources"][0]["page"] == 1
 
 
+def test_source_order_is_preserved_for_citations():
+    documents = [
+        Document(
+            page_content="First matching passage",
+            metadata={"file_name": "lecture.pdf", "page": 0},
+        ),
+        Document(
+            page_content="Second matching passage from the same page",
+            metadata={"file_name": "lecture.pdf", "page": 0},
+        ),
+    ]
+
+    sources = routes.format_sources(documents)
+
+    assert len(sources) == 2
+    assert sources[0].snippet == "First matching passage"
+    assert sources[1].snippet == "Second matching passage from the same page"
+
+
 def test_query_rejects_blank_question():
     response = client.post("/api/v1/query", json={"question": "   "})
     assert response.status_code == 422

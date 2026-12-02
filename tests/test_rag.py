@@ -1,9 +1,9 @@
 from app.core.config import settings
-from app.services.embedder import get_embeddings
 
-def test_settings_load():
-    assert settings.llm_provider in ["gemini", "openai"]
 
-def test_embeddings_init():
-    embeddings = get_embeddings()
-    assert embeddings is not None
+def test_embedding_configuration_has_supported_default():
+    assert settings.embedding_provider in {"gemini", "local"}
+
+
+def test_local_embedding_model_is_configured():
+    assert settings.local_embedding_model == "sentence-transformers/all-MiniLM-L6-v2"
