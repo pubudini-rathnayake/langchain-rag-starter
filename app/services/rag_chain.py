@@ -1,23 +1,49 @@
-from langchain.chains import RetrievalQA
+from functools import lru_cache
+
+from langchain_core.documents import Document
+from langchain_core.output_parsers import StrOutputParser
 from langchain_google_genai import ChatGoogleGenerativeAI
+
 from app.core.config import settings
 from app.core.prompts import RAG_PROMPT
 from app.services.vectorstore import get_vectorstore
 
-def get_llm():
+
+@lru_cache(maxsize=1)
+def get_llm() -> ChatGoogleGenerativeAI:
+    if not settings.gemini_api_key:
+        raise ValueError("GEMINI_API_KEY is required to generate answers.")
     return ChatGoogleGenerativeAI(
         model="gemini-2.5-flash-lite",
         google_api_key=settings.gemini_api_key,
-        temperature=0.3,
+        temperature=0.2,
     )
 
-def build_rag_chain() -> RetrievalQA:
-    vectorstore = get_vectorstore()
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
-    return RetrievalQA.from_chain_type(
-        llm=get_llm(),
-        chain_type="stuff",
-        retriever=retriever,
-        chain_type_kwargs={"prompt": RAG_PROMPT},
-        return_source_documents=True,
+
+def build_answer_chain():
+    """Build the prompt -> Gemini -> text pipeline."""
+    return RAG_PROMPT | get_llm() | StrOutputParser()
+
+
+def answer_question(question: str) -> tuple[str, list[Document]]:
+    """Retrieve relevant chunks and generate an answer grounded in them."""
+    retriever = get_vectorstore().as_retriever(
+        search_kwargs={"k": settings.retrieval_k}
     )
+    source_documents = retriever.invoke(question)
+
+    if not source_documents:
+        return (
+            "I could not find relevant information in the indexed documents. "
+            "Upload or ingest documents, then try again.",
+            [],
+        )
+
+    context = "\n\n".join(
+        f"[Source {index}] {document.page_content}"
+        for index, document in enumerate(source_documents, start=1)
+    )
+    answer = build_answer_chain().invoke(
+        {"context": context, "question": question}
+    )
+    return answer, source_documents

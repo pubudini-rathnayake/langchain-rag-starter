@@ -1,8 +1,29 @@
-venv/
-__pycache__/
-*.pyc
+# Environment and secrets
 .env
-chroma_db/
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
 *.egg-info/
-.DS_Store
-.vscode/
+
+# Local vector database
+chroma_db/
+
+# User data
+data/uploads/*
+!data/uploads/.gitkeep
+data/sample_docs/*
+!data/sample_docs/.gitkeep
